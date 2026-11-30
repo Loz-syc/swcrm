@@ -6008,6 +6008,9 @@ with st.sidebar:
     render_html('<div class="pe-side-h">Account</div>')
     if st.button("Log out", **FULL_WIDTH):
         st.session_state["password_correct"] = False
+        for _map_key in list(st.session_state):
+            if _map_key.startswith("crm_map_"):
+                st.session_state.pop(_map_key, None)
         for _k in ("role", "quick_user", "view"):
             st.session_state.pop(_k, None)
         st.rerun()
