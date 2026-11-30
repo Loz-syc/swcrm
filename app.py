@@ -5876,10 +5876,10 @@ with st.sidebar:
             st.session_state["view"] = st.session_state["w_view"] = st.session_state.pop("_goto_view")
         if "view" not in st.session_state:
             st.session_state["view"] = st.query_params.get("view") if st.query_params.get("view") in (
-                "customers", "caller", "callbacks", "pipeline", "local", "overview", "prospect", "activity") else "caller"
+                "customers", "caller", "callbacks", "pipeline", "local", "crm_map", "overview", "prospect", "activity") else "caller"
         _n_to_call = 0
         _views = {"caller": "📞  Caller", "callbacks": "🗓  Call-backs", "customers": "📇  Customers",
-                  "pipeline": "💼  Pipeline", "overview": "📈  Overview", "local": "📍  Local hit list",
+                  "pipeline": "💼  Pipeline", "overview": "📈  Overview", "local": "📍  Local hit list", "crm_map": "🗺️  CRM Map",
                   "prospect": "🎯  Prospecting", "activity": "✉️  Email activity"}
         if st.session_state["view"] not in _views:
             st.session_state["view"] = "caller"
@@ -8651,23 +8651,17 @@ def render_local_page() -> None:
             return
         map_postcode = "".join(area.upper().split())
         is_postcode = bool(re.fullmatch(
-            r"(?:GIR0AA|[A-Z]{1,2}(?:[0-9][A-Z0-9]?)?(?:[0-9][A-Z]{2})?)",
+            r"(?:GIR0AA|[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}|[A-Z]{1,2}(?:[0-9][A-Z0-9]?)?)",
             map_postcode,
         ))
-        map_url = "https://sy-comms-zoho-map.streamlit.app/"
-        if is_postcode:
-            map_url += "?" + urlencode({"postcode": map_postcode})
-
-        st.subheader("Zoho CRM Map")
-        st.link_button("Open local CRM map", map_url, **FULL_WIDTH)
-        if st.toggle("Show CRM map here", key="local_crm_map"):
-            separator = "&" if "?" in map_url else "?"
-            components.iframe(
-                map_url + separator + "embed=true",
-                height=1200, scrolling=True,
-            )
-        if not is_postcode:
-            st.caption("Enter a postcode or prefix to open the map centred on this area.")
+        if st.button("View area in CRM Map", key="local_open_crm_map", **FULL_WIDTH):
+            if is_postcode:
+                ss["crm_map_pending_postcode"] = map_postcode
+            else:
+                ss.pop("crm_map_pending_postcode", None)
+                ss["crm_map_search_values"] = ("", "")
+            goto_view("crm_map")
+            st.rerun()
 
         near = []
         appts = []
@@ -9796,6 +9790,10 @@ def ch_cleanse(rids: List[str]) -> Tuple[int, int, int]:
 
 def dispatch_sales_hub_views() -> None:
     view = st.session_state.get("view")
+    if view == "crm_map":
+        from crm_map import render_crm_map
+        render_crm_map()
+        st.stop()
     pages = {"customers": render_customers_page, "caller": render_caller_page, "callbacks": render_callbacks_page,
              "pipeline": render_pipeline_page, "local": render_local_page, "overview": render_overview_page}
     if view not in pages:
