@@ -8649,6 +8649,26 @@ def render_local_page() -> None:
         if not area:
             st.caption("Type an area, or book an appointment in the Caller and press 'Fill the diary'.")
             return
+        map_postcode = "".join(area.upper().split())
+        is_postcode = bool(re.fullmatch(
+            r"(?:GIR0AA|[A-Z]{1,2}(?:[0-9][A-Z0-9]?)?(?:[0-9][A-Z]{2})?)",
+            map_postcode,
+        ))
+        map_url = "https://sy-comms-zoho-map.streamlit.app/"
+        if is_postcode:
+            map_url += "?" + urlencode({"postcode": map_postcode})
+
+        st.subheader("Zoho CRM Map")
+        st.link_button("Open local CRM map", map_url, **FULL_WIDTH)
+        if st.toggle("Show CRM map here", key="local_crm_map"):
+            separator = "&" if "?" in map_url else "?"
+            components.iframe(
+                map_url + separator + "embed=true",
+                height=1200, scrolling=True,
+            )
+        if not is_postcode:
+            st.caption("Enter a postcode or prefix to open the map centred on this area.")
+
         near = []
         appts = []
         for r in data.values():
